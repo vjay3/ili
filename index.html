@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ili | AI search that learns</title>
+<meta name="description" content="ili is an AI search engine that answers with sources and learns from you.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#fff;--surface:#f3f5f7;--ink:#101418;--mute:#596270;--line:#dde2e8;--accent:#0a64e8;--accent-ink:#fff;--sans:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
+@media(prefers-color-scheme:dark){:root{--bg:#0b0f14;--surface:#151b23;--ink:#eef2f6;--mute:#98a3b1;--line:#26303b;--accent:#5aa2ff;--accent-ink:#06142b;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--sans)}
+header{display:flex;justify-content:space-between;align-items:center;max-width:760px;margin:0 auto;padding:16px}
+header b{font-size:22px;letter-spacing:-.02em}
+header span{color:var(--mute);font-size:14px}
+main{max-width:760px;margin:0 auto;padding:6vh 16px 60px}
+h1{font-size:clamp(56px,16vw,96px);line-height:1;letter-spacing:-.05em;margin:0 0 6px;text-align:center}
+h1 i{font-style:normal;color:var(--accent)}
+.sub{text-align:center;color:var(--mute);margin:0 0 28px}
+form{display:flex;gap:8px}
+input{flex:1;min-width:0;padding:16px 18px;border:2px solid var(--line);border-radius:99px;background:var(--surface);color:var(--ink);font:17px var(--sans)}
+input:focus{outline:none;border-color:var(--accent)}
+button{font:600 16px var(--sans);cursor:pointer}
+.go{padding:0 24px;border:0;border-radius:99px;background:var(--accent);color:var(--accent-ink)}
+button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:16px}
+.chips button{border:1px solid var(--line);background:none;color:var(--ink);padding:8px 14px;border-radius:99px;font-size:14px;font-weight:400}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:18px;margin-top:22px}
+.card h2{margin:0 0 8px;font-size:20px}
+.src{display:grid;gap:8px;margin:14px 0 0;padding:0;list-style:none}
+.src a{color:var(--accent);text-decoration:none;font-size:15px}
+.src small{display:block;color:var(--mute)}
+.fb{display:flex;gap:8px;align-items:center;margin-top:14px;color:var(--mute);font-size:14px}
+.fb button{border:1px solid var(--line);background:none;color:var(--ink);border-radius:10px;padding:6px 12px}
+.learn{display:flex;justify-content:center;gap:18px;flex-wrap:wrap;color:var(--mute);font-size:14px;margin-top:30px}
+.badge{display:block;text-align:center;font-size:13px;color:var(--mute);margin-top:10px}
+footer{text-align:center;color:var(--mute);font-size:13px;padding:24px}
+</style>
+</head>
+<body>
+<header><b>ili</b><span>ilitech.site</span></header>
+<main>
+<h1>il<i>i</i></h1>
+<p class="sub">Search that answers, cites sources, and learns from you.</p>
+<form id="f"><input id="q" type="search" placeholder="Ask anything" aria-label="Search" autocomplete="off" autofocus><button class="go">Search</button></form>
+<div class="chips" id="chips"></div>
+<span class="badge" id="mode"></span>
+<div id="out"></div>
+<div class="learn"><span id="n1">0 answers rated</span><span id="n2">0 interests learned</span></div>
+</main>
+<footer>© ilitech · ili learns only from your ratings and searches, never from banking or private apps.</footer>
+<script>
+var S={r:0,t:{}};try{S=JSON.parse(localStorage.getItem('ili2')||'')||S}catch(e){}
+function save(){try{localStorage.setItem('ili2',JSON.stringify(S))}catch(e){}}
+function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e}
+var q=document.getElementById('q'),out=document.getElementById('out');
+function stats(){document.getElementById('n1').textContent=S.r+' answers rated';document.getElementById('n2').textContent=Object.keys(S.t).length+' interests learned'}stats();
+var chips=document.getElementById('chips');
+['Best time to visit Goa','How does quantum entanglement work','Latest AI news'].forEach(function(s){var b=el('button','',s);b.type='button';b.onclick=function(){q.value=s;run()};chips.appendChild(b)});
+document.getElementById('f').onsubmit=function(e){e.preventDefault();run()};
+function learn(s){s.toLowerCase().split(/\W+/).filter(function(w){return w.length>4}).slice(0,3).forEach(function(w){S.t[w]=(S.t[w]||0)+1});save();stats()}
+function draw(s,d){out.textContent='';var c=el('div','card');c.append(el('h2','',s),el('p','',d.answer));
+var ul=el('ul','src');(d.sources||[]).forEach(function(x){var li=el('li');var a=el('a','',x.title);a.href=x.url;a.rel='noopener noreferrer';a.target='_blank';li.append(a,el('small','',x.url));ul.append(li)});c.append(ul);
+var fb=el('div','fb');fb.append(el('span','','Was this helpful?'));['Yes','No'].forEach(function(v){var b=el('button','',v);b.type='button';b.onclick=function(){S.r++;save();stats();fb.textContent='Thanks, ili will use this.'};fb.append(b)});c.append(fb);out.append(c)}
+function run(){var s=q.value.trim();if(!s)return;learn(s);out.textContent='Searching...';
+var ctl=new AbortController();setTimeout(function(){ctl.abort()},6000);
+fetch('/api/search?q='+encodeURIComponent(s),{signal:ctl.signal}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(d){document.getElementById('mode').textContent='';draw(s,d)}).catch(function(){
+document.getElementById('mode').textContent='Demo mode: connect the /api/search backend for live answers.';
+draw(s,{answer:'This is a demo answer. Once your backend is connected, ili will search the live web, read the best pages, and reply here with a short answer and real sources.',sources:[{title:'Example source one',url:'https://example.com/'},{title:'Example source two',url:'https://example.com/more'}]})})}
+</script>
+</body>
+</html>
